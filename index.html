@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026新年倒计时</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background: linear-gradient(135deg, #d32f2f, #ffc107);
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+        canvas {
+            display: block;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+        .title {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 3rem;
+            text-shadow: 0 0 10px #ffc107, 0 0 20px #d32f2f;
+            z-index: 10;
+            text-align: center;
+        }
+        .tip {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #fff;
+            font-size: 1rem;
+            text-shadow: 0 0 5px #000;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <h1 class="title">2026新年倒计时</h1>
+    <canvas id="countdownCanvas"></canvas>
+    <p class="tip">鼠标移动可改变雪花飘落方向 ❄️</p>
+
+    <script>
+        // 获取Canvas元素和上下文
+        const canvas = document.getElementById('countdownCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // 适配屏幕尺寸
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // 目标日期：2026年春节 2月17日 00:00:00
+        const targetDate = new Date('2026-02-17T00:00:00');
+        // 雪花数组
+        let snowflakes = [];
+        // 鼠标位置（控制雪花飘落方向）
+        let mouseX = canvas.width / 2;
+        let mouseY = canvas.height / 2;
+
+        // 生成雪花
+        class Snowflake {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 3 + 1;
+                this.speed = Math.random() * 2 + 0.5;
+                this.angle = Math.random() * Math.PI * 2;
+            }
+            update() {
+                // 根据鼠标位置偏移雪花方向
+                const dx = mouseX - canvas.width / 2;
+                this.x += dx * 0.001 * this.speed;
+                this.y += this.speed;
+                this.angle += 0.01;
+                // 雪花超出屏幕后重置
+                if (this.y > canvas.height) {
+                    this.x = Math.random() * canvas.width;
+                    this.y = -10;
+                }
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                ctx.fill();
+            }
+        }
+
+        // 初始化雪花（数量根据屏幕宽度调整）
+        function initSnowflakes() {
+            const count = Math.floor(canvas.width / 5);
+            snowflakes = [];
+            for (let i = 0; i < count; i++) {
+                snowflakes.push(new Snowflake());
+            }
+        }
+        initSnowflakes();
+
+        // 计算倒计时时间差
+        function getCountdown() {
+            const now = new Date();
+            const diff = targetDate - now;
+
+            // 时间差小于0时显示新年祝福
+            if (diff < 0) {
+                return { days: 0, hours: 0, minutes: 0, seconds: 0, isOver: true };
+            }
+
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+
+            return { days, hours, minutes, seconds, isOver: false };
+        }
+
+        // 绘制倒计时数字
+        function drawCountdown() {
+            const { days, hours, minutes, seconds, isOver } = getCountdown();
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+
+            // 绘制背景圆
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 200, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.2)';
+            ctx.fill();
+            ctx.strokeStyle = '#ffd700';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+
+            if (isOver) {
+                // 新年祝福文字
+                ctx.font = '4rem "Microsoft YaHei", sans-serif';
+                ctx.fillStyle = '#d32f2f';
+                ctx.textAlign = 'center';
+                ctx.fillText('新年快乐！', centerX, centerY - 20);
+                ctx.font = '2rem "Microsoft YaHei", sans-serif';
+                ctx.fillText('2026新春快乐 🧧', centerX, centerY + 40);
+                return;
+            }
+
+            // 倒计时数字样式
+            const timeItems = [
+                { label: '天', value: days },
+                { label: '时', value: hours },
+                { label: '分', value: minutes },
+                { label: '秒', value: seconds }
+            ];
+
+            const itemWidth = 120;
+            const startX = centerX - (itemWidth * timeItems.length - 40) / 2;
+
+            timeItems.forEach((item, index) => {
+                const x = startX + index * itemWidth;
+                // 数字
+                ctx.font = '5rem bold "Microsoft YaHei", sans-serif';
+                ctx.fillStyle = '#fff';
+                ctx.textAlign = 'center';
+                ctx.fillText(item.value.toString().padStart(2, '0'), x, centerY + 20);
+                // 单位
+                ctx.font = '1.5rem "Microsoft YaHei", sans-serif';
+                ctx.fillStyle = '#ffd700';
+                ctx.fillText(item.label, x, centerY + 60);
+            });
+        }
+
+        // 动画主循环
+        function animate() {
+            // 清空画布（带渐变背景）
+            ctx.fillStyle = 'rgba(211, 47, 47, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // 更新并绘制雪花
+            snowflakes.forEach(snowflake => {
+                snowflake.update();
+                snowflake.draw();
+            });
+
+            // 绘制倒计时
+            drawCountdown();
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // 监听鼠标移动事件
+        window.addEventListener('mousemove', (e) => {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+        });
+
+        // 窗口大小改变时重新初始化雪花
+        window.addEventListener('resize', () => {
+            initSnowflakes();
+        });
+    </script>
+</body>
+</html>
